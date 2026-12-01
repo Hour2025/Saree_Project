@@ -1,0 +1,11 @@
+fastapi>=0.110,<1
+uvicorn[standard]
+sqlalchemy>=2.0,<3
+pydantic-settings>=2.2,<3
+python-dotenv
+python-multipart
+bcrypt
+PyJWT
+Pillow
+pytest
+httpx
