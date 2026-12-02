@@ -1,8 +1,8 @@
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
-from app.database.connection import Base, engine
-from app.database.seed import reserve_sqlite_writer, seed_db
+from app.database.connection import Base, engine, reserve_sqlite_writer
+from app.database.seed import seed_db
 
 
 def init_db(bind: Engine | None = None) -> None:

@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "Saree Intelligent Highway Payment System"
+    APP_ENV: str = "production"
     FRONTEND_URL: str = "http://localhost:5173"
     DATABASE_URL: str = f"sqlite:///{(BACKEND_DIR / 'saree.db').as_posix()}"
     SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48), repr=False)

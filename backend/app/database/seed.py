@@ -1,9 +1,13 @@
-import bcrypt
-from sqlalchemy import Connection, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
+from app.database.connection import reserve_sqlite_writer
 from app.models import TollFee, TollLocation, User, Vehicle, Wallet
 from app.utils.plate_normalizer import normalize_egyptian_plate
+
+DEMO_ADMIN_CREDENTIALS = ("admin@saree.eg", "Admin@1234")
+DEMO_DRIVER_CREDENTIALS = ("driver@saree.eg", "Driver@1234")
 
 TOLL_LOCATIONS = (
     ("بوابة مصر - إسكندرية الصحراوي", "طريق مصر إسكندرية الصحراوي"),
@@ -18,13 +22,6 @@ DEMO_VEHICLES = (
 )
 
 
-def reserve_sqlite_writer(connection: Connection) -> None:
-    """Serialize startup workers before they check which tables or rows exist."""
-    # A caller may already hold the SQLite transaction from schema creation.
-    if connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
-
-
 def _seed_user(
     db: Session,
     email: str,
@@ -37,7 +34,7 @@ def _seed_user(
     if user is None:
         user = User(
             email=email,
-            hashed_password=bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode("ascii"),
+            hashed_password=hash_password(password),
             full_name=full_name,
             role=role,
             phone=phone,
@@ -88,9 +85,9 @@ def seed_db(db: Session) -> None:
     """Insert missing demo data and commit it as one transaction."""
     try:
         reserve_sqlite_writer(db.connection())
-        _seed_user(db, "admin@saree.eg", "Admin@1234", "مسؤول النظام", "admin")
+        _seed_user(db, *DEMO_ADMIN_CREDENTIALS, "مسؤول النظام", "admin")
         driver = _seed_user(
-            db, "driver@saree.eg", "Driver@1234", "السائق التجريبي", "driver", "01012345678"
+            db, *DEMO_DRIVER_CREDENTIALS, "السائق التجريبي", "driver", "01012345678"
         )
         _seed_driver_data(db, driver)
         _seed_tolls(db)

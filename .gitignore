@@ -6,6 +6,9 @@ venv/
 .venv/
 *.db
 *.sqlite3
+*.db-shm
+*.db-wal
+.pytest_cache/
 
 # Environment variables (NEVER commit secrets)
 .env
@@ -18,12 +21,24 @@ frontend/dist/
 frontend/.vite/
 
 # Uploaded & generated runtime images
-storage/vehicle_images/*
-storage/plate_images/*
-storage/recognition_results/*
-!storage/vehicle_images/.gitkeep
-!storage/plate_images/.gitkeep
-!storage/recognition_results/.gitkeep
+**/storage/vehicle_images/*
+**/storage/plate_images/*
+**/storage/recognition_results/*
+!**/storage/vehicle_images/.gitkeep
+!**/storage/plate_images/.gitkeep
+!**/storage/recognition_results/.gitkeep
+
+# The full YOLO export stays outside Git. Keep only the local image samples.
+detection_dataset/
+/dataset/*
+!/dataset/samples/
+/dataset/samples/*
+!/dataset/samples/*.jpg
+
+# Downloaded ANPR models and YOLO training runs
+*.pt
+*.pth
+runs/
 
 # IDE & OS
 .vscode/

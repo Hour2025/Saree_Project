@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.api.routes import admin, auth, driver, media, recognition
 from app.core.config import settings
 from app.database.connection import get_db
 from app.database.init_db import init_db
@@ -35,6 +36,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+for router in (auth.router, driver.router, recognition.router, media.router, admin.router):
+    app.include_router(router, prefix="/api")
 
 
 @app.get("/", tags=["System"])

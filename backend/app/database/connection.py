@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import closing
 
 from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -15,6 +15,12 @@ class Base(DeclarativeBase):
 
 
 _SQLITE_TIMEOUT_SECONDS = 30
+
+
+def reserve_sqlite_writer(connection: Connection) -> None:
+    """Reserve SQLite's single writer before checking state used for a write."""
+    if connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
 
 
 def _enable_wal(cursor: sqlite3.Cursor) -> None:
