@@ -7,56 +7,61 @@ import {
   CreditCard,
   AlertCircle,
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
+import { driverService } from '../../services/driverService';
+import { useResource } from '../../hooks/useResource';
+import { dateTime, transactionLabel, errorMessage } from '../../services/presentation';
+import RequestState from '../../components/common/RequestState';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import Modal from '../../components/common/Modal';
 import EmptyState from '../../components/common/EmptyState';
-import { PlateChip, StatusBadge } from '../../components/common/StatusBadge';
+import { StatusBadge } from '../../components/common/StatusBadge';
 
 const QUICK_AMOUNTS = [50, 100, 200, 500];
-const PAYMENT_METHODS = [
-  'بطاقة بنكية (Visa / Mastercard)',
-  'فوري (Fawry)',
-  'محفظة إلكترونية (Vodafone Cash / InstaPay)',
-];
+function loadWallet(signal) {
+  return Promise.all([driverService.wallet(signal), driverService.walletTransactions(signal)]);
+}
 
 export default function DriverWalletPage() {
-  const { walletBalance, walletHistory, topUpWallet } = useApp();
+  const resource = useResource(loadWallet);
+  const [wallet, walletHistory] = resource.data || [];
+  const walletBalance = wallet?.balance;
 
   const [filterTab, setFilterTab] = useState('ALL');
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [amount, setAmount] = useState('200');
-  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHODS[0]);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const filteredHistory = useMemo(() => {
+    if (!walletHistory) return [];
     if (filterTab === 'ALL') return walletHistory;
-    if (filterTab === 'TOPUP')
-      return walletHistory.filter((item) => item.type === 'TOPUP');
+    if (filterTab === 'TOP_UP')
+      return walletHistory.filter((item) => item.transaction_type === 'TOP_UP');
     if (filterTab === 'PAID')
       return walletHistory.filter(
-        (item) => item.type === 'TOLL_PAYMENT' && item.status === 'SUCCESS'
+        (item) => item.transaction_type === 'TOLL_PAYMENT' && item.status === 'SUCCESS'
       );
     return walletHistory.filter((item) => item.status === 'FAILED');
   }, [walletHistory, filterTab]);
 
-  const handleTopUpSubmit = (e) => {
+  const handleTopUpSubmit = async (e) => {
     e.preventDefault();
-    const numeric = Number(amount);
-    if (!Number.isFinite(numeric) || numeric < 10) {
-      setError('أدخل مبلغ شحن صحيح لا يقل عن 10 ج.م.');
-      return;
-    }
-    if (numeric > 10000) {
-      setError('الحد الأقصى للشحن في العملية الواحدة 10,000 ج.م.');
-      return;
-    }
-    topUpWallet(numeric, paymentMethod);
+    if (busy) return;
+    setBusy(true);
     setError('');
-    setTopUpOpen(false);
+    try {
+      await driverService.topUp(amount);
+      setTopUpOpen(false);
+      resource.refresh();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
+  if (!resource.data) return <RequestState resource={resource} />;
 
   return (
     <div className="space-y-6">
@@ -98,7 +103,7 @@ export default function DriverWalletPage() {
             </div>
           ) : (
             <p className="text-xs text-slate-300">
-              الرصيد كافٍ لعبور جميع البوابات السريعة بسلاسة.
+              يُحدّث الرصيد بعد الشحن أو سداد رسوم العبور.
             </p>
           )}
         </div>
@@ -129,7 +134,7 @@ export default function DriverWalletPage() {
           <div className="flex flex-wrap gap-1.5">
             {[
               { id: 'ALL', label: 'الكل' },
-              { id: 'TOPUP', label: 'شحن رصيد' },
+              { id: 'TOP_UP', label: 'شحن رصيد' },
               { id: 'PAID', label: 'مدفوعات ناجحة' },
               { id: 'FAILED', label: 'فاشلة' },
             ].map((tab) => (
@@ -158,7 +163,7 @@ export default function DriverWalletPage() {
         ) : (
           <div className="divide-y divide-slate-100">
             {filteredHistory.map((item) => {
-              const isTopUp = item.type === 'TOPUP';
+              const isTopUp = item.transaction_type === 'TOP_UP';
               const isFailed = item.status === 'FAILED';
               return (
                 <div
@@ -183,16 +188,13 @@ export default function DriverWalletPage() {
                     </div>
                     <div>
                       <p className="text-sm font-bold text-slate-900">
-                        {item.title}
+                        {transactionLabel(item)}
                       </p>
                       <div className="flex flex-wrap items-center gap-2 mt-1">
-                        <span className="text-xs text-slate-500">{item.date}</span>
+                        <span className="text-xs text-slate-500">{dateTime(item.created_at)}</span>
                         <span className="text-[11px] font-mono text-slate-400">
-                          #{item.reference}
+                          #{item.id}
                         </span>
-                        {item.plateNumber && (
-                          <PlateChip plateNumber={item.plateNumber} />
-                        )}
                       </div>
                     </div>
                   </div>
@@ -208,7 +210,7 @@ export default function DriverWalletPage() {
                             : 'text-slate-900'
                       }`}
                     >
-                      {isTopUp ? `+${item.amount}` : item.amount} ج.م
+                      {isTopUp ? `+${item.amount}` : isFailed ? item.amount : `−${item.amount}`} ج.م
                     </span>
                   </div>
                 </div>
@@ -221,7 +223,7 @@ export default function DriverWalletPage() {
       {/* Top-Up Modal */}
       <Modal
         isOpen={topUpOpen}
-        onClose={() => setTopUpOpen(false)}
+        onClose={() => { if (!busy) setTopUpOpen(false); }}
         title="شحن المحفظة الرقمية"
         subtitle="اختر مبلغاً سريعاً أو أدخل مبلغاً مخصصاً"
       >
@@ -255,8 +257,9 @@ export default function DriverWalletPage() {
             label="مبلغ الشحن (ج.م)"
             name="amount"
             type="number"
-            min="10"
-            max="10000"
+            min="0.01"
+            max="9999999999.99"
+            step="0.01"
             icon={CreditCard}
             value={amount}
             onChange={(e) => {
@@ -267,32 +270,13 @@ export default function DriverWalletPage() {
             required
           />
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="wallet-payment-method"
-              className="block text-sm font-semibold text-slate-700"
-            >
-              وسيلة الدفع
-            </label>
-            <select
-              id="wallet-payment-method"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:border-blue-600 focus:ring-blue-600/20"
-            >
-              {PAYMENT_METHODS.map((method) => (
-                <option key={method} value={method}>
-                  {method}
-                </option>
-              ))}
-            </select>
-          </div>
+
 
           <div className="pt-2 flex items-center justify-end gap-3">
-            <Button variant="outline" onClick={() => setTopUpOpen(false)}>
+            <Button variant="outline" disabled={busy} onClick={() => setTopUpOpen(false)}>
               إلغاء
             </Button>
-            <Button type="submit" variant="primary">
+            <Button disabled={busy} type="submit" variant="primary">
               تأكيد الشحن ({amount || 0} ج.م)
             </Button>
           </div>

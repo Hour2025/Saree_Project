@@ -1,12 +1,9 @@
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import {
   Users,
   Car,
   ReceiptText,
   Banknote,
-  CheckCircle2,
-  Clock,
-  XCircle,
   ShieldAlert,
 } from 'lucide-react';
 import {
@@ -20,40 +17,26 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts';
-import { useApp } from '../../context/AppContext';
-import {
-  ADMIN_DAILY_REVENUE_DATA,
-  ADMIN_TOTAL_USERS_COUNT,
-  ADMIN_TRAFFIC_BY_VEHICLE_TYPE,
-} from '../../data/mockData';
+import { driverService } from '../../services/driverService';
+import { vehicleTypes, percent, dateTime } from '../../services/presentation';
+import { useResource } from '../../hooks/useResource';
+import RequestState from '../../components/common/RequestState';
 import StatCard from '../../components/common/StatCard';
 import Card from '../../components/common/Card';
-import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import { PlateChip, StatusBadge } from '../../components/common/StatusBadge';
 
+function loadReadings(signal) {
+  return Promise.all([driverService.history(signal), driverService.tolls(signal)]);
+}
 export default function AdminDashboardPage() {
-  const { adminVehicles, transactions, manualReviews } = useApp();
-
-  const successCount = transactions.filter((t) => t.status === 'SUCCESS').length;
-  const pendingCount = transactions.filter(
-    (t) => t.status === 'PENDING_REVIEW'
-  ).length;
-  const failedCount = transactions.filter((t) => t.status === 'FAILED').length;
-
-  const liveSuccessRevenue = transactions
-    .filter((t) => t.status === 'SUCCESS')
-    .reduce((sum, t) => sum + t.fee, 0);
-
-  const weeklyBaseRevenue = ADMIN_DAILY_REVENUE_DATA.reduce(
-    (sum, d) => sum + d.revenue,
-    0
-  );
-  const totalRevenue = weeklyBaseRevenue + liveSuccessRevenue;
-  const pendingReviewsCount = manualReviews.filter(
-    (r) => r.status === 'PENDING'
-  ).length;
-
+  const { dashboard } = useOutletContext();
+  const readings = useResource(loadReadings);
+  if (!dashboard.data) return <RequestState resource={dashboard} />;
+  const data = dashboard.data;
+  const pendingReviewsCount = data.pending_reviews;
+  const [history = [], gates = []] = readings.data || [];
+  const gateNames = new Map(gates.map((gate) => [gate.id, gate.name]));
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -67,31 +50,27 @@ export default function AdminDashboardPage() {
           </p>
         </div>
 
-        {pendingReviewsCount > 0 && (
-          <Link to="/admin/reviews">
-            <Button variant="primary" size="md">
-              <ShieldAlert className="w-4 h-4" />
-              <span>مراجعة {pendingReviewsCount} حالات معلقة</span>
-            </Button>
-          </Link>
-        )}
+        <Link to="/admin/reviews">
+          <Button variant="primary" size="md">
+            <ShieldAlert className="w-4 h-4" />
+            <span>المراجعات المعلّقة ({pendingReviewsCount})</span>
+          </Button>
+        </Link>
       </div>
 
       {/* Top KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           title="إجمالي المستخدمين"
-          value={ADMIN_TOTAL_USERS_COUNT.toLocaleString('ar-EG')}
-          subtitle="سائقون مسجلون بالمنصة"
+          value={data.total_users.toLocaleString('ar-EG')}
+          subtitle="حسابات السائقين والإدارة"
           icon={Users}
           accent="blue"
-          trend="+12% هذا الشهر"
-          trendDirection="up"
         />
 
         <StatCard
           title="إجمالي السيارات المسجلة"
-          value={adminVehicles.length}
+          value={data.total_vehicles}
           subtitle="ملاكي، ميكروباص، ونقل"
           icon={Car}
           accent="slate"
@@ -99,67 +78,18 @@ export default function AdminDashboardPage() {
 
         <StatCard
           title="إجمالي المعاملات المسجلة"
-          value={transactions.length}
-          subtitle={`${successCount} ناجحة • ${pendingCount} معلقة • ${failedCount} مرفوضة`}
+          value={data.total_transactions}
           icon={ReceiptText}
           accent="amber"
         />
 
         <StatCard
           title="إجمالي الإيرادات"
-          value={`${totalRevenue.toLocaleString('ar-EG')} ج.م`}
-          subtitle="إيرادات الأسبوع + العمليات اللحظية"
+          value={`${data.total_revenue.toLocaleString('ar-EG')} ج.م`}
+          subtitle="رسوم العبور المحصّلة"
           icon={Banknote}
           accent="emerald"
-          trend="+8.4%"
-          trendDirection="up"
         />
-      </div>
-
-      {/* Transaction Status Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">عمليات ناجحة</p>
-              <p className="text-xl font-extrabold text-slate-900">{successCount}</p>
-            </div>
-          </div>
-          <Badge variant="success">OPEN</Badge>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">
-                قيد المراجعة اليدوية
-              </p>
-              <p className="text-xl font-extrabold text-slate-900">{pendingCount}</p>
-            </div>
-          </div>
-          <Badge variant="warning">PENDING_REVIEW</Badge>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
-              <XCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">
-                عمليات مرفوضة / فاشلة
-              </p>
-              <p className="text-xl font-extrabold text-slate-900">{failedCount}</p>
-            </div>
-          </div>
-          <Badge variant="danger">CLOSED</Badge>
-        </div>
       </div>
 
       {/* Recharts Analytics */}
@@ -171,7 +101,7 @@ export default function AdminDashboardPage() {
           <div className="h-72 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={ADMIN_DAILY_REVENUE_DATA}
+                data={data.daily_revenue}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
                 <defs>
@@ -211,11 +141,11 @@ export default function AdminDashboardPage() {
           <div className="h-72 w-full" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={ADMIN_TRAFFIC_BY_VEHICLE_TYPE}
+                data={data.traffic_by_vehicle_type}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#475569' }} />
+                <XAxis dataKey="vehicle_type" tickFormatter={(value) => vehicleTypes[value] || 'غير معروف'} tick={{ fontSize: 12, fill: '#475569' }} />
                 <YAxis tick={{ fontSize: 12, fill: '#475569' }} />
                 <Tooltip
                   formatter={(value) => [`${Number(value).toLocaleString()} مركبة`, 'العدد']}
@@ -226,7 +156,7 @@ export default function AdminDashboardPage() {
                     textAlign: 'right',
                   }}
                 />
-                <Bar dataKey="count" fill="#0f172a" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="passages" fill="#0f172a" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -247,46 +177,42 @@ export default function AdminDashboardPage() {
         }
         noPadding
       >
+        <RequestState resource={readings} />
+        {readings.data && !history.length && <p className="p-4 text-sm">لا توجد قراءات حتى الآن.</p>}
         <div className="overflow-x-auto">
           <table className="w-full text-right text-sm">
             <thead className="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4 font-semibold">اللوحة المكتشفة</th>
-                <th className="py-3 px-4 font-semibold">المالك</th>
+                <th className="py-3 px-4 font-semibold">رقم الفحص</th>
                 <th className="py-3 px-4 font-semibold">البوابة</th>
                 <th className="py-3 px-4 font-semibold">الثقة (AI)</th>
-                <th className="py-3 px-4 font-semibold">الرسوم</th>
+                <th className="py-3 px-4 font-semibold">التوقيت</th>
                 <th className="py-3 px-4 font-semibold">حالة البوابة</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {transactions.slice(0, 6).map((txn) => (
-                <tr key={txn.id} className="hover:bg-slate-50/70">
+              {history.slice(0, 6).map((record) => (
+                <tr key={record.id} className="hover:bg-slate-50/70">
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <PlateChip plateNumber={txn.plateNumber} />
+                    <PlateChip plateNumber={record.raw_ocr_text || 'غير مقروءة'} />
                   </td>
                   <td className="py-3.5 px-4 text-slate-700 font-medium whitespace-nowrap">
-                    {txn.ownerName}
+                    {record.id}
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600">{txn.tollGate}</td>
+                  <td className="py-3.5 px-4 text-slate-600">{gateNames.get(record.toll_location_id) || record.toll_location_id}</td>
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <span
-                      className={`text-xs font-bold ${
-                        txn.confidence >= 85
-                          ? 'text-emerald-700'
-                          : txn.confidence >= 70
-                            ? 'text-amber-700'
-                            : 'text-red-700'
-                      }`}
+                      className="text-xs font-bold"
                     >
-                      {txn.confidence}%
+                      {percent(record.confidence_score)}
                     </span>
                   </td>
                   <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
-                    {txn.fee} ج.م
+                    {dateTime(record.created_at)}
                   </td>
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <StatusBadge status={txn.gateStatus} />
+                    <StatusBadge status={record.gate_decision} />
                   </td>
                 </tr>
               ))}

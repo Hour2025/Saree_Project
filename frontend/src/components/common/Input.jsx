@@ -46,6 +46,7 @@ export default function Input({
           id={inputId}
           name={name}
           type={inputType}
+          required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : undefined}
           className={`w-full rounded-xl border bg-white py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${

@@ -3,10 +3,13 @@ import Badge from './Badge';
 const STATUS_MAP = {
   SUCCESS: { label: 'مكتملة بنجاح', variant: 'success' },
   FAILED: { label: 'مرفوضة / فاشلة', variant: 'danger' },
-  PENDING_REVIEW: { label: 'قيد المراجعة', variant: 'warning' },
-  PENDING: { label: 'بانتظار المراجعة', variant: 'warning' },
+  PENDING_REVIEW: { label: 'قيد المراجعة PENDING_REVIEW', variant: 'warning' },
+  PENDING: { label: 'معلّقة', variant: 'warning' },
   APPROVED: { label: 'تم الاعتماد', variant: 'success' },
   REJECTED: { label: 'مرفوضة', variant: 'danger' },
+  AUTO_MATCHED: { label: 'تمت المطابقة', variant: 'success' },
+  UNKNOWN_VEHICLE: { label: 'مركبة غير مسجلة', variant: 'danger' },
+  DUPLICATE_BLOCKED: { label: 'تم منع الخصم المكرر', variant: 'warning' },
   OPEN: { label: 'البوابة مفتوحة OPEN', variant: 'success' },
   CLOSED: { label: 'البوابة مغلقة CLOSED', variant: 'danger' },
 };

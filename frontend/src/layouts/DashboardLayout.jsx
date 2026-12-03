@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Car,
@@ -15,10 +15,14 @@ import {
   ChevronRight,
   ChevronLeft,
   CarFront,
-  FlaskConical,
-  CheckCheck,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useApp } from '../context/useApp';
+import { useResource } from '../hooks/useResource';
+import { driverService } from '../services/driverService';
+import { adminService } from '../services/adminService';
+import { errorMessage } from '../services/presentation';
+import Notifications from '../components/Notifications';
+import { ErrorNotice } from '../components/common/RequestState';
 import Badge from '../components/common/Badge';
 
 const DRIVER_NAV = [
@@ -38,27 +42,20 @@ const ADMIN_NAV = [
 ];
 
 export default function DashboardLayout({ portalRole = 'driver' }) {
-  const navigate = useNavigate();
-  const {
-    role,
-    setRole,
-    currentUser,
-    manualReviews,
-    notifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-  } = useApp();
+  const { currentUser, logout } = useApp();
+  const { pathname } = useLocation();
+  const notifications = useResource(driverService.notifications, pathname);
+  const dashboard = useResource(portalRole === 'admin' ? adminService.dashboard : null, pathname);
+  const [logoutError, setLogoutError] = useState('');
+  const [loggingOut, setLoggingOut] = useState(false);
+  const initials = currentUser.full_name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('');
+  const roleLabel = portalRole === 'admin' ? 'مدير النظام' : 'سائق';
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
 
-  useEffect(() => {
-    if (role !== portalRole) {
-      setRole(portalRole);
-    }
-  }, [portalRole, role, setRole]);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -71,15 +68,13 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
   }, []);
 
   const navItems = portalRole === 'admin' ? ADMIN_NAV : DRIVER_NAV;
-  const pendingReviewCount = manualReviews.filter(
-    (item) => item.status === 'PENDING'
-  ).length;
-
-  const roleNotifications = notifications.filter((n) => n.role === portalRole);
-  const unreadCount = roleNotifications.filter((n) => !n.read).length;
-
-  const handleLogout = () => {
-    navigate('/login');
+  const pendingReviewCount = dashboard.data?.pending_reviews;
+  const unreadCount = notifications.data?.filter((item) => !item.is_read).length;
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try { await logout(); } catch (err) { setLogoutError(errorMessage(err)); }
+    finally { setLoggingOut(false); }
   };
 
   const renderNavLinks = (onItemClick) => (
@@ -165,14 +160,14 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
           {!sidebarCollapsed && (
             <div className="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xs font-extrabold shrink-0">
-                {currentUser.avatarInitials}
+                {initials}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-white truncate">
-                  {currentUser.name}
+                  {currentUser.full_name}
                 </p>
                 <p className="text-[11px] text-slate-400 truncate">
-                  {currentUser.roleLabel}
+                  {roleLabel}
                 </p>
               </div>
             </div>
@@ -180,6 +175,7 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
 
           <button
             type="button"
+            disabled={loggingOut}
             onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-300 hover:text-white hover:bg-red-500/20 transition-colors cursor-pointer"
           >
@@ -232,20 +228,21 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
             <div className="p-4 border-t border-slate-800 space-y-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center text-xs font-extrabold">
-                  {currentUser.avatarInitials}
+                  {initials}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white truncate">
-                    {currentUser.name}
+                    {currentUser.full_name}
                   </p>
                   <p className="text-[11px] text-slate-400 truncate">
-                    {currentUser.roleLabel}
+                    {roleLabel}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={handleLogout}
+                disabled={loggingOut}
+            onClick={handleLogout}
                 className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-300 bg-red-500/10 hover:bg-red-500/20 cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
@@ -271,11 +268,6 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
                 <Menu className="w-5 h-5" />
               </button>
 
-              {/* Demo Mode Subtle Banner */}
-              <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-                <FlaskConical className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span>وضع العرض التجريبي (بيانات مؤقتة لحين الربط بالـ Backend)</span>
-              </div>
             </div>
 
             <div className="flex items-center gap-2.5 sm:gap-3">
@@ -284,14 +276,14 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
                 variant={portalRole === 'admin' ? 'neutral' : 'info'}
                 className="hidden md:inline-flex"
               >
-                {currentUser.roleLabel}
+                {roleLabel}
               </Badge>
 
               {/* Notifications Dropdown */}
               <div className="relative" ref={notifRef}>
                 <button
                   type="button"
-                  onClick={() => setNotifOpen((prev) => !prev)}
+                  onClick={() => { if (!notifOpen) notifications.refresh(); setNotifOpen(!notifOpen); }}
                   aria-label="الإشعارات"
                   className="relative p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-blue-600 hover:border-blue-300 transition-colors cursor-pointer"
                 >
@@ -305,54 +297,8 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
 
                 {notifOpen && (
                   <div className="absolute left-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-50">
-                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-                      <span className="text-sm font-bold text-slate-900">
-                        الإشعارات ({unreadCount} غير مقروء)
-                      </span>
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => markAllNotificationsRead(portalRole)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                        >
-                          <CheckCheck className="w-3.5 h-3.5" />
-                          <span>تحديد الكل كمقروء</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
-                      {roleNotifications.length === 0 ? (
-                        <p className="p-6 text-center text-xs text-slate-500">
-                          لا توجد إشعارات جديدة حالياً.
-                        </p>
-                      ) : (
-                        roleNotifications.map((item) => (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => markNotificationRead(item.id)}
-                            className={`w-full text-right p-4 hover:bg-slate-50 transition-colors cursor-pointer ${
-                              item.read ? 'bg-white' : 'bg-blue-50/40'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-xs font-bold text-slate-900">
-                                {item.title}
-                              </p>
-                              {!item.read && (
-                                <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1" />
-                              )}
-                            </div>
-                            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                              {item.message}
-                            </p>
-                            <p className="text-[11px] text-slate-400 mt-1.5">
-                              {item.time}
-                            </p>
-                          </button>
-                        ))
-                      )}
+                    <div className="max-h-80 overflow-y-auto">
+                      <Notifications resource={notifications} />
                     </div>
                   </div>
                 )}
@@ -361,11 +307,11 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
               {/* Topbar User Chip + Logout */}
               <div className="hidden sm:flex items-center gap-2.5 pr-2 border-r border-slate-200">
                 <div className="w-9 h-9 rounded-xl bg-slate-900 text-white text-xs font-extrabold flex items-center justify-center">
-                  {currentUser.avatarInitials}
+                  {initials}
                 </div>
                 <div className="text-right hidden xl:block">
                   <p className="text-xs font-bold text-slate-900 leading-tight">
-                    {currentUser.name}
+                    {currentUser.full_name}
                   </p>
                   <p className="text-[11px] text-slate-500">{currentUser.email}</p>
                 </div>
@@ -373,7 +319,8 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
 
               <button
                 type="button"
-                onClick={handleLogout}
+                disabled={loggingOut}
+            onClick={handleLogout}
                 title="تسجيل الخروج"
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors cursor-pointer"
               >
@@ -383,16 +330,13 @@ export default function DashboardLayout({ portalRole = 'driver' }) {
             </div>
           </div>
 
-          {/* Mobile Demo Banner */}
-          <div className="sm:hidden px-4 py-1.5 bg-amber-50 border-t border-amber-200 text-amber-800 text-[11px] font-semibold flex items-center justify-center gap-1.5">
-            <FlaskConical className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span>وضع العرض التجريبي (بيانات مؤقتة لحين الربط بالـ Backend)</span>
-          </div>
+
         </header>
 
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <ErrorNotice message={logoutError} />
+          <Outlet context={{ notifications, dashboard }} />
         </main>
       </div>
     </div>

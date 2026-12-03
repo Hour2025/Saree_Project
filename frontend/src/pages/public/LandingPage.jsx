@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { driverService } from '../../services/driverService';
+import { vehicleTypes } from '../../services/presentation';
+import { useResource } from '../../hooks/useResource';
+import RequestState from '../../components/common/RequestState';
 import { Link } from 'react-router-dom';
 import {
   Camera,
@@ -7,9 +12,6 @@ import {
   Zap,
   Clock,
   Eye,
-  Car,
-  Bus,
-  Truck,
   ArrowLeft,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
@@ -61,38 +63,10 @@ const features = [
   },
 ];
 
-const vehiclePricing = [
-  {
-    icon: Car,
-    type: 'سيارة ملاكي',
-    en: 'Sedan / Private Car',
-    fee: '20 ج.م',
-    note: 'التعريفة القياسية للملاكي',
-  },
-  {
-    icon: Bus,
-    type: 'ميكروباص / ميني باص',
-    en: 'Microbus / Van',
-    fee: '30 ج.م',
-    note: 'مركبات نقل الركاب',
-  },
-  {
-    icon: Truck,
-    type: 'نقل خفيف / ربع ونص نقل',
-    en: 'Light / Pickup Truck',
-    fee: '40 ج.م',
-    note: 'سيارات البضائع المتوسطة',
-  },
-  {
-    icon: Truck,
-    type: 'نقل ثقيل / تريلا',
-    en: 'Heavy Truck / Trailer',
-    fee: '75 ج.م',
-    note: 'شاحنات النقل الثقيل',
-  },
-];
-
 export default function LandingPage() {
+  const tolls = useResource(driverService.tolls);
+  const [gateId, setGateId] = useState('');
+  const gate = tolls.data?.find((item) => String(item.id) === gateId) || tolls.data?.[0];
   return (
     <div>
       {/* Hero Section */}
@@ -133,36 +107,16 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* بطاقة محاكاة بصرية للبوابة */}
-          <div className="bg-white/5 backdrop-blur-lg border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <span className="text-sm font-semibold text-slate-300">
-                محاكاة بوابة طريق مصر - إسكندرية الصحراوي
-              </span>
-              <Badge variant="success">البوابة مفتوحة OPEN</Badge>
-            </div>
-
-            <div className="bg-white text-slate-900 rounded-2xl p-5 flex items-center justify-between shadow-inner">
-              <div>
-                <p className="text-xs text-slate-500 font-semibold">اللوحة المكتشفة (ANPR)</p>
-                <p className="text-2xl font-extrabold tracking-wide mt-1">أ ب ج ١٢٣٤</p>
-              </div>
-              <div className="text-left">
-                <p className="text-xs text-slate-500 font-semibold">نوع المركبة</p>
-                <p className="text-sm font-bold text-blue-700 mt-1">سيارة ملاكي</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                <p className="text-slate-400 text-xs">الرسوم المخصومة</p>
-                <p className="text-xl font-bold text-white mt-1">20.00 ج.م</p>
-              </div>
-              <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-                <p className="text-slate-400 text-xs">حالة العملية</p>
-                <p className="text-xl font-bold text-emerald-400 mt-1">تم الدفع بنجاح</p>
-              </div>
-            </div>
+          <div className="bg-white/5 border border-white/10 rounded-3xl p-7 space-y-5">
+            <ScanLine size={38} className="text-blue-400" />
+            <h2 className="text-2xl font-bold">بوابات العبور المتاحة</h2>
+            <RequestState resource={tolls} />
+            {tolls.data && <ul className="divide-y divide-white/10">
+              {tolls.data.map((item) => <li key={item.id} className="py-3">
+                <strong>{item.name}</strong><p className="text-sm text-slate-300">{item.highway}</p>
+              </li>)}
+            </ul>}
+            {tolls.data?.length === 0 && <p>لا توجد بوابات نشطة حاليًا.</p>}
           </div>
         </div>
       </section>
@@ -240,29 +194,19 @@ export default function LandingPage() {
             <h2 className="text-3xl font-extrabold text-slate-900">
               تعريفة البوابات حسب نوع المركبة
             </h2>
-            <p className="text-slate-600">
-              مثال توضيحي لجدول الرسوم (قابلة للتعديل لكل بوابة من لوحة تحكم المدير)
-            </p>
+            {gate && <label className="field-label">اختر بوابة العبور
+              <select className="field-select" value={gate.id} onChange={(e) => setGateId(e.target.value)}>
+                {tolls.data.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>}
           </div>
-
+          <RequestState resource={tolls} />
+          {tolls.data && !gate?.fees.length && <p className="text-center">لا توجد تعريفة متاحة.</p>}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {vehiclePricing.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.type}
-                  className="border border-slate-200 rounded-2xl p-6 text-center hover:border-blue-400 hover:shadow-md transition-all"
-                >
-                  <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-900 text-white flex items-center justify-center mb-4">
-                    <Icon className="w-7 h-7" />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">{item.type}</h3>
-                  <p className="text-xs text-slate-400 mb-4">{item.en}</p>
-                  <p className="text-3xl font-extrabold text-blue-600 mb-2">{item.fee}</p>
-                  <p className="text-xs text-slate-500">{item.note}</p>
-                </div>
-              );
-            })}
+            {gate?.fees.map((fee) => <div key={fee.vehicle_type} className="border border-slate-200 rounded-2xl p-6 text-center">
+              <h3 className="text-lg font-bold">{vehicleTypes[fee.vehicle_type]}</h3>
+              <p className="text-3xl font-extrabold text-blue-600 mt-3">{fee.amount} ج.م</p>
+            </div>)}
           </div>
         </div>
       </section>
