@@ -340,21 +340,21 @@ def test_production_upload_uses_ai_interface(client, driver, gate, monkeypatch):
 def test_real_upload_keeps_plate_evidence_and_gates_payment(
     client, driver, admin, gate, monkeypatch, reading,
 ):
-    from app.ai import ocr_engine, plate_detector
+    from app.ai import alpr_v10, ocr_engine, plate_detector
 
     def localize(frame):
         return plate_detector.PlateDetection((1, 1, 6, 4), frame.original[1:4, 1:6], 0.9, "yolo")
 
-    def read(crop):
-        assert crop.shape[:2] == (3, 5)
+    def read(frame, detection):
+        assert detection.crop.shape[:2] == (3, 5)
         if reading == "error":
             raise RuntimeError("OCR backend unavailable")
         return ocr_engine.OCRResult(
             text="س ص ع ٥٦٧٨", confidence=0.80, engine="test", error=None, complete=reading == "complete"
         )
 
-    monkeypatch.setattr(plate_detector, "detect_plate", localize)
-    monkeypatch.setattr(ocr_engine, "read_plate", read)
+    monkeypatch.setattr(alpr_v10, "detect_plate", localize)
+    monkeypatch.setattr(alpr_v10, "read_plate", read)
     record = scan(client, driver, toll_id=gate, plate=None, confidence=None)
     assert record["processing_time_ms"] > 0
     for field in ("cropped_plate_path", "result_image_path"):

@@ -4,7 +4,7 @@ Use two PowerShell windows opened at the repository root. The API runs on port 8
 
 ## 1. Check Python and Node.js
 
-Install a 64-bit Python with `venv` and pip, and Node.js with npm. The backend verification used Python 3.13.7. Python 3.11 is also an option for an environment with compatible PyTorch and EasyOCR wheels. The installed Vite package accepts Node 20 from 20.19.0 within that major, or Node 22.12.0 and newer. If the Windows Python launcher is unavailable, use your installed `python.exe` in place of `py -3.13`.
+Install a 64-bit Python with `venv` and pip, and Node.js with npm. The backend verification used Python 3.13.7. Python 3.11 is also an option for an environment with compatible PyTorch and Ultralytics wheels. The installed Vite package accepts Node 20 from 20.19.0 within that major, or Node 22.12.0 and newer. If the Windows Python launcher is unavailable, use your installed `python.exe` in place of `py -3.13`.
 
 ```powershell
 py -3.13 --version
@@ -20,16 +20,10 @@ Run in the first window. On a fresh checkout create the venv. On a machine with 
 cd backend
 py -3.13 -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe -m pip install numpy opencv-python-headless
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-OpenCV and NumPy are imported by the detector and by three tests. They are separate from `requirements.txt`. For live OCR also install EasyOCR into the **same environment that starts Uvicorn**. Its CPU reader loads Arabic and English models on first use. Allow time for the model download or prepare the reader on this machine before the demo.
-
-```powershell
-.\venv\Scripts\python.exe -m pip install easyocr
-.\venv\Scripts\python.exe -c "import easyocr; easyocr.Reader(['ar','en'], gpu=False); print('OCR ready')"
-```
+The backend requirements include the E3 inference dependencies. The three YOLO checkpoints are bundled under `app/ai/alpr_v10/models/`. The API loads them on the first real scan in each worker.
 
 For an activated prompt, run `.\venv\Scripts\Activate.ps1`. All `python.exe` commands in this guide also work without activation. A venv copied from another PC may still point to the original Python installation. In that case create a fresh venv under a new name and substitute its path in the commands.
 

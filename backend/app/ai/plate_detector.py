@@ -9,7 +9,7 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
-from app.ai.preprocessing import ProcessedImage
+from app.ai.preprocessing import ImageFrame, ProcessedImage
 from app.services.media_service import media_path
 
 
@@ -147,7 +147,7 @@ def detect_plate(frame: ProcessedImage) -> PlateDetection | None:
 
 
 def save_detection_images(
-    frame: ProcessedImage, detection: PlateDetection | None, *, storage_dir: Path | None = None
+    frame: ImageFrame, detection: PlateDetection | None, *, storage_dir: Path | None = None
 ) -> tuple[str | None, str]:
     """Save a source-resolution crop and an annotated overview for review."""
     annotated = frame.resized.copy()

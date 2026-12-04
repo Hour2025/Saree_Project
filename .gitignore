@@ -37,6 +37,9 @@ detection_dataset/
 
 # Downloaded ANPR models and YOLO training runs
 *.pt
+!/backend/app/ai/alpr_v10/models/detector.pt
+!/backend/app/ai/alpr_v10/models/recognizer_original.pt
+!/backend/app/ai/alpr_v10/models/recognizer_tuned.pt
 *.pth
 runs/
 

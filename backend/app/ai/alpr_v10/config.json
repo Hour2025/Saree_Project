@@ -1,0 +1,54 @@
+{
+    "version": "V10_E3",
+    "default_mode": "accuracy",
+    "default_pipeline": "E3_Dual_Model_Voting",
+    "optional_fast_pipeline": "E1_Baseline",
+    "model_format": "PyTorch PT",
+    "models": {
+        "detector": {
+            "file": "models/detector.pt",
+            "sha256": "c206a320ce86fbb0880af9e69504e691372697e1240078e508bff8f9dd12ffa3",
+            "size_bytes": 5449605
+        },
+        "recognizer_original": {
+            "file": "models/recognizer_original.pt",
+            "sha256": "c9ce95708944776ab13bf24865d5c07deeda1c2482c922f152ff4c462cef246e",
+            "size_bytes": 5487237
+        },
+        "recognizer_tuned": {
+            "file": "models/recognizer_tuned.pt",
+            "sha256": "e6de4bad05f531f166d9cbce56d302c1e940704af9da2dd6ef39baf123686243",
+            "size_bytes": 5484613
+        }
+    },
+    "runtime_checkpoint_checks": {
+        "detector": "PASS",
+        "recognizer_original": "PASS",
+        "recognizer_tuned": "PASS"
+    },
+    "tracking_exported": true,
+    "tracking_warning": null,
+    "development_benchmark": {
+        "images": 50,
+        "correct": 43,
+        "accuracy_percent": 86.0,
+        "letters_accuracy_percent": 86.0,
+        "numbers_accuracy_percent": 100.0,
+        "CER_percent": 2.652,
+        "optimized_video_wall_fps": 30.001
+    },
+    "new_dataset_benchmark": {
+        "images": 185,
+        "correct": 138,
+        "accuracy_percent": 74.595,
+        "CER_percent": 6.677,
+        "status": "PRELIMINARY",
+        "ground_truth_human_verified": false
+    },
+    "training_performed": false,
+    "weights_modified": false,
+    "missing_optional_reports": [],
+    "image_smoke_test": "PASS",
+    "smoke_test_cases": 6,
+    "video_tracking_smoke_test": "NOT_RUN"
+}

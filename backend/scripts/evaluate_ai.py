@@ -82,6 +82,7 @@ def main() -> None:
               f"{hits}/{len(overlaps)} ({hits / len(overlaps):.1%})")
     print(f"قراءات OCR غير الفارغة: {recognized}/{total} ({recognized / total:.1%})")
     print(f"متوسط ثقة القراءة على جميع الصور: {fmean(r.confidence for r in results):.4f}")
+    print(f"قراءات اجتازت شروط المطابقة الآلية: {sum(not r.requires_review for r in results)}/{total}")
     print(f"متوسط زمن المعالجة شاملاً التهيئة لأول صورة: "
           f"{fmean(r.processing_time_ms for r in results):.1f} ms")
     print(f"صور أبلغ المحرك عن خطأ في معالجتها: {sum(r.error is not None for r in results)}")

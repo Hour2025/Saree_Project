@@ -55,22 +55,20 @@ def analyze_vehicle_image(
     if simulated_plate is None or simulated_confidence is None:
         try:
             # Keep API startup and simulated scans independent of native/model availability.
-            from app.ai.preprocessing import preprocess_image
-            from app.ai.plate_detector import detect_plate, save_detection_images
+            from app.ai.preprocessing import load_frame
+            from app.ai import alpr_v10
+            from app.ai.plate_detector import save_detection_images
 
-            frame = preprocess_image(source)
-            detection = detect_plate(frame)
+            frame = load_frame(source)
+            detection = alpr_v10.detect_plate(frame)
             crop_path, result_path = save_detection_images(frame, detection, storage_dir=storage_dir)
             if detection is not None:
                 method, box = detection.method, detection.box
-                from app.ai.ocr_engine import read_plate
-
-                reading = read_plate(detection.crop)
+                reading = alpr_v10.read_plate(frame, detection)
                 engine, error = reading.engine, reading.error
-                text, confidence = reading.text.strip(), float(reading.confidence)
+                text = reading.text.strip()
+                confidence = min(reading.confidence, detection.confidence)
                 complete = reading.complete
-                if method == "yolo":
-                    confidence = min(confidence, detection.confidence)
         except Exception as exc:
             # Keep any saved evidence and allow manual review even after a native library error.
             logger.exception("Image analysis failed")
