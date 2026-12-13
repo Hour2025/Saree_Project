@@ -9,7 +9,23 @@ import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { StatusBadge, PlateChip } from '../../components/common/StatusBadge';
 import RequestState, { ErrorNotice } from '../../components/common/RequestState';
+import demoVehicle from '../../assets/demo-vehicle.jpg';
 import RecognitionImages from '../../components/RecognitionImages';
+
+function explainDecision(result) {
+  if (result.gate_decision === 'OPEN') return 'تم خصم رسم العبور من المحفظة بنجاح، ففتحت البوابة.';
+  if (result.gate_decision === 'PENDING_REVIEW') {
+    const reason = result.confidence_score != null && result.confidence_score < 0.8
+      ? 'نسبة الثقة في قراءة اللوحة أقل من ٨٠٪.' : 'لم يتمكّن النظام من تأكيد قراءة اللوحة.';
+    return reason + ' أُرسلت الصورة للمشرف ولم تُخصم رسوم، حفاظًا على رصيدك.';
+  }
+  const reasons = {
+    UNKNOWN_VEHICLE: 'هذه اللوحة غير مسجّلة. تأكّد من رقم اللوحة في صفحة سياراتي.',
+    DUPLICATE_BLOCKED: 'سُجّل عبور هذه السيارة مؤخرًا في نفس البوابة. لم تُخصم رسوم مرة ثانية.',
+    FAILED: 'رصيد المحفظة لا يكفي لرسم العبور. اشحن المحفظة ثم أعد المحاولة.',
+  };
+  return reasons[result.status] || 'لم يُعتمد العبور لهذه القراءة.';
+}
 
 export default function AiUploadPage() {
   const tolls = useResource(driverService.tolls);
@@ -21,6 +37,7 @@ export default function AiUploadPage() {
   const [simulate, setSimulate] = useState(false);
   const [plate, setPlate] = useState('');
   const [confidence, setConfidence] = useState('0.95');
+  const [loadingExample, setLoadingExample] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
@@ -29,10 +46,26 @@ export default function AiUploadPage() {
   }, [preview]);
   const selectedGate = gateId || tolls.data?.[0]?.id || '';
   function chooseFile(image) {
-    if (image && !busy) {
+    if (image && !busy && !loadingExample) {
       setSelection({ file: image, url: URL.createObjectURL(image) });
       setResult(null);
       setError('');
+    }
+  }
+  async function chooseExample() {
+    setLoadingExample(true);
+    setError('');
+    setResult(null);
+    try {
+      const response = await fetch(demoVehicle);
+      if (!response.ok) throw new Error();
+      const blob = await response.blob();
+      const image = new File([blob], 'صورة-تجريبية.jpg', { type: 'image/jpeg' });
+      setSelection({ file: image, url: URL.createObjectURL(image) });
+    } catch {
+      setError('تعذّر فتح صورة التجربة. اختَر صورة من جهازك.');
+    } finally {
+      setLoadingExample(false);
     }
   }
   async function submit(event) {
@@ -60,16 +93,20 @@ export default function AiUploadPage() {
   return <div className="space-y-6">
     <h1 className="text-2xl font-extrabold">فحص لوحة المركبة بالذكاء الاصطناعي</h1>
     <div className="grid lg:grid-cols-2 gap-6 items-start">
-      <Card title="صورة المركبة والبوابة">
+      <Card title="بيانات العبور">
         <RequestState resource={tolls} />
         {tolls.data && <form onSubmit={submit} className="space-y-4">
-          <fieldset disabled={busy} className="space-y-4">
-            <label className="field-label">بوابة العبور
-              <select className="field-select" value={selectedGate} onChange={(e) => setGateId(e.target.value)} required>
+          <fieldset disabled={busy || loadingExample} className="space-y-4">
+            <label className="field-label"><span className="scan-step"><b>١</b>الخطوة 1: اختر البوابة</span>
+              <select className="field-select" value={selectedGate} onChange={(e) => { setGateId(e.target.value); setResult(null); }} required>
                 {!tolls.data.length && <option value="">لا توجد بوابات نشطة</option>}
                 {tolls.data.map((gate) => <option value={gate.id} key={gate.id}>{gate.name}</option>)}
               </select>
             </label>
+            <h2 className="scan-step"><b>٢</b>الخطوة 2: ارفع صورة السيارة أو اختر تجربة سريعة</h2>
+            <button type="button" className="text-teal-800 font-bold underline underline-offset-4" onClick={chooseExample}>
+              {loadingExample ? 'جارٍ تجهيز الصورة…' : 'جرّب بصورة جاهزة'}
+            </button>
             <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); chooseFile(e.dataTransfer.files[0]); }}
               className="block bg-slate-50 border-2 border-dashed border-blue-200 rounded-2xl p-4 text-center cursor-pointer">
               <UploadCloud className="mx-auto mb-2 text-blue-600" />
@@ -89,11 +126,12 @@ export default function AiUploadPage() {
             </details>}
           </fieldset>
           <ErrorNotice message={error} />
-          <Button type="submit" disabled={busy || !file || !selectedGate}><ScanLine size={16} />{busy ? 'جارٍ الفحص…' : 'فحص اللوحة'}</Button>
+          <p className="text-sm text-slate-600">عند تأكيد اللوحة وتوفّر الرصيد، يُخصم رسم العبور من المحفظة.</p>
+          <Button type="submit" disabled={busy || loadingExample || !file || !selectedGate}><ScanLine size={16} />{busy ? 'جارٍ الفحص…' : 'فحص اللوحة'}</Button>
         </form>}
       </Card>
-      <Card title="نتيجة الفحص">
-        {!result ? <p className="text-sm text-slate-500" role="status">{busy ? 'يعالج الخادم الصورة…' : 'تظهر القراءة وقرار البوابة بعد الفحص.'}</p>
+      <Card title={<span className="scan-step"><b>٣</b>الخطوة 3: نتيجة الفحص وقرار البوابة</span>}>
+        {!result ? <p className="text-sm text-slate-500" role="status">{busy ? 'جارٍ قراءة اللوحة والتحقق من رسوم العبور…' : 'اختر صورة ثم اضغط «فحص اللوحة» ليظهر القرار هنا.'}</p>
           : <div className="space-y-4" aria-live="polite">
             <div className="flex flex-wrap items-center gap-3">
               {result.raw_ocr_text ? <PlateChip plateNumber={result.raw_ocr_text} /> : 'تعذّرت قراءة اللوحة'}
@@ -102,6 +140,10 @@ export default function AiUploadPage() {
             </div>
             <p>ثقة القراءة · {percent(result.confidence_score)}</p>
             <p className="text-sm text-slate-600">رقم الفحص #{result.id} · زمن المعالجة {Math.round(result.processing_time_ms)} مللي ثانية</p>
+            <aside className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <h3 className="font-bold mb-1">لماذا اتُخذ هذا القرار؟</h3>
+              <p>{explainDecision(result)}</p>
+            </aside>
             <RecognitionImages record={result} includeResult />
           </div>}
       </Card>

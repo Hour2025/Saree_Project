@@ -9,5 +9,5 @@ export default function RequestState({ resource }) {
       <button type="button" onClick={resource.refresh} className="text-sm font-bold text-blue-700">إعادة المحاولة</button>
     </div>
   );
-  return resource.loading ? <p role="status" className="p-4 text-sm text-slate-600">جارٍ تحميل البيانات…</p> : null;
+  return resource.loading ? <p role="status" className="p-4 text-sm text-slate-600">لحظة، بنحمّل بيانات الصفحة…</p> : null;
 }

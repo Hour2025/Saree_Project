@@ -3,7 +3,7 @@ import Badge from './Badge';
 const STATUS_MAP = {
   SUCCESS: { label: 'مكتملة بنجاح', variant: 'success' },
   FAILED: { label: 'مرفوضة / فاشلة', variant: 'danger' },
-  PENDING_REVIEW: { label: 'قيد المراجعة PENDING_REVIEW', variant: 'warning' },
+  PENDING_REVIEW: { label: 'بانتظار مراجعة المشرف', variant: 'warning' },
   PENDING: { label: 'معلّقة', variant: 'warning' },
   APPROVED: { label: 'تم الاعتماد', variant: 'success' },
   REJECTED: { label: 'مرفوضة', variant: 'danger' },

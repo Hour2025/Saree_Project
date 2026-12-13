@@ -3,16 +3,65 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>سريع | نظام الدفع الإلكتروني الذكي على الطرق السريعة</title>
+    <meta name="theme-color" content="#0d0508" />
+    <title>سريع | نظام الدفع الذكي على الطرق السريعة</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"
       rel="stylesheet"
     />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #0d0508;
+        color: #f8fafc;
+        font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      }
+      .saree-splash {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: radial-gradient(circle at 50% 35%, rgba(225, 29, 72, 0.22), #0d0508 65%);
+      }
+      .saree-splash-ring {
+        width: 48px;
+        height: 48px;
+        border-radius: 999px;
+        border: 3px solid rgba(255, 255, 255, 0.14);
+        border-top-color: #e11d48;
+        animation: sareeSpin 0.85s linear infinite;
+      }
+      .saree-splash-title {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        color: #ffffff;
+      }
+      .saree-splash-sub {
+        font-size: 13px;
+        color: rgba(248, 250, 252, 0.65);
+      }
+      @keyframes sareeSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased">
-    <div id="root"></div>
+  <body>
+    <div id="root">
+      <div class="saree-splash">
+        <div class="saree-splash-ring"></div>
+        <div class="saree-splash-title">سريع</div>
+        <div class="saree-splash-sub">جاري تحميل البوابة الذكية...</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

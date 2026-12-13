@@ -21,7 +21,6 @@ import { driverService } from '../../services/driverService';
 import { vehicleTypes, percent, dateTime } from '../../services/presentation';
 import { useResource } from '../../hooks/useResource';
 import RequestState from '../../components/common/RequestState';
-import StatCard from '../../components/common/StatCard';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import { PlateChip, StatusBadge } from '../../components/common/StatusBadge';
@@ -29,6 +28,24 @@ import { PlateChip, StatusBadge } from '../../components/common/StatusBadge';
 function loadReadings(signal) {
   return Promise.all([driverService.history(signal), driverService.tolls(signal)]);
 }
+
+function GlassKpi({ title, value, subtitle, icon: Icon, tint }) {
+  return (
+    <div className="bg-white rounded-[26px] p-5 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-slate-500">{title}</p>
+        <p className="text-3xl font-black text-slate-900 mt-1.5" dir="ltr">
+          {value}
+        </p>
+        {subtitle && <p className="text-xs text-slate-500 mt-1 truncate">{subtitle}</p>}
+      </div>
+      <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${tint}`}>
+        <Icon className="w-5 h-5" />
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboardPage() {
   const { dashboard } = useOutletContext();
   const readings = useResource(loadReadings);
@@ -37,15 +54,16 @@ export default function AdminDashboardPage() {
   const pendingReviewsCount = data.pending_reviews;
   const [history = [], gates = []] = readings.data || [];
   const gateNames = new Map(gates.map((gate) => [gate.id, gate.name]));
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+          <h1 className="text-2xl font-extrabold text-white">
             لوحة تحكم مدير النظام
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-white/65 mt-1">
             متابعة شاملة لحركة البوابات، الإيرادات، وأداء محرك الذكاء الاصطناعي
           </p>
         </div>
@@ -58,37 +76,38 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
 
-      {/* Top KPI Cards */}
+      {/* Unified Glass KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
+        <GlassKpi
           title="إجمالي المستخدمين"
-          value={data.total_users.toLocaleString('ar-EG')}
+          value={Number(data.total_users).toLocaleString('en-US')}
           subtitle="حسابات السائقين والإدارة"
           icon={Users}
-          accent="blue"
+          tint="bg-rose-500/20 border-rose-400/35 text-rose-300"
         />
 
-        <StatCard
+        <GlassKpi
           title="إجمالي السيارات المسجلة"
-          value={data.total_vehicles}
+          value={Number(data.total_vehicles).toLocaleString('en-US')}
           subtitle="ملاكي، ميكروباص، ونقل"
           icon={Car}
-          accent="slate"
+          tint="bg-sky-500/20 border-sky-400/35 text-sky-300"
         />
 
-        <StatCard
+        <GlassKpi
           title="إجمالي المعاملات المسجلة"
-          value={data.total_transactions}
+          value={Number(data.total_transactions).toLocaleString('en-US')}
+          subtitle="عمليات الشحن والعبور"
           icon={ReceiptText}
-          accent="amber"
+          tint="bg-amber-500/20 border-amber-400/35 text-amber-300"
         />
 
-        <StatCard
+        <GlassKpi
           title="إجمالي الإيرادات"
-          value={`${data.total_revenue.toLocaleString('ar-EG')} ج.م`}
+          value={`${Number(data.total_revenue).toLocaleString('en-US')} ج.م`}
           subtitle="رسوم العبور المحصّلة"
           icon={Banknote}
-          accent="emerald"
+          tint="bg-emerald-500/20 border-emerald-400/35 text-emerald-300"
         />
       </div>
 
@@ -106,18 +125,20 @@ export default function AdminDashboardPage() {
               >
                 <defs>
                   <linearGradient id="adminRevGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.02} />
+                    <stop offset="5%" stopColor="#fb7185" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="#e11d48" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#475569' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,200,215,0.14)" />
+                <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#f8fafc' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#f8fafc' }} />
                 <Tooltip
-                  formatter={(value) => [`${Number(value).toLocaleString()} ج.م`, 'الإيراد']}
+                  formatter={(value) => [`${Number(value).toLocaleString('en-US')} ج.م`, 'الإيراد']}
                   contentStyle={{
-                    borderRadius: '12px',
-                    borderColor: '#e2e8f0',
+                    backgroundColor: '#1a0c14',
+                    borderRadius: '14px',
+                    borderColor: 'rgba(255,190,205,0.28)',
+                    color: '#ffffff',
                     direction: 'rtl',
                     textAlign: 'right',
                   }}
@@ -125,8 +146,8 @@ export default function AdminDashboardPage() {
                 <Area
                   type="monotone"
                   dataKey="revenue"
-                  stroke="#2563eb"
-                  strokeWidth={2.5}
+                  stroke="#fb7185"
+                  strokeWidth={3}
                   fill="url(#adminRevGrad)"
                 />
               </AreaChart>
@@ -144,19 +165,25 @@ export default function AdminDashboardPage() {
                 data={data.traffic_by_vehicle_type}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="vehicle_type" tickFormatter={(value) => vehicleTypes[value] || 'غير معروف'} tick={{ fontSize: 12, fill: '#475569' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#475569' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,200,215,0.14)" />
+                <XAxis
+                  dataKey="vehicle_type"
+                  tickFormatter={(value) => vehicleTypes[value] || 'غير معروف'}
+                  tick={{ fontSize: 12, fill: '#f8fafc' }}
+                />
+                <YAxis tick={{ fontSize: 12, fill: '#f8fafc' }} />
                 <Tooltip
-                  formatter={(value) => [`${Number(value).toLocaleString()} مركبة`, 'العدد']}
+                  formatter={(value) => [`${Number(value).toLocaleString('en-US')} مركبة`, 'العدد']}
                   contentStyle={{
-                    borderRadius: '12px',
-                    borderColor: '#e2e8f0',
+                    backgroundColor: '#1a0c14',
+                    borderRadius: '14px',
+                    borderColor: 'rgba(255,190,205,0.28)',
+                    color: '#ffffff',
                     direction: 'rtl',
                     textAlign: 'right',
                   }}
                 />
-                <Bar dataKey="passages" fill="#0f172a" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="passages" fill="#e11d48" radius={[10, 10, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -165,12 +192,12 @@ export default function AdminDashboardPage() {
 
       {/* Recent Detections Table */}
       <Card
-        title="أحدث قراءات الكاميرات (ANPR Detections)"
+        title="آخر اللوحات التي قرأتها الكاميرات"
         subtitle="متابعة فورية لقرارات البوابات ونسبة ثقة الذكاء الاصطناعي"
         headerAction={
           <Link
             to="/admin/transactions"
-            className="text-xs font-bold text-blue-600 hover:text-blue-700"
+            className="text-xs font-bold text-rose-300 hover:text-rose-200"
           >
             عرض كل المعاملات
           </Link>
@@ -186,7 +213,7 @@ export default function AdminDashboardPage() {
                 <th className="py-3 px-4 font-semibold">اللوحة المكتشفة</th>
                 <th className="py-3 px-4 font-semibold">رقم الفحص</th>
                 <th className="py-3 px-4 font-semibold">البوابة</th>
-                <th className="py-3 px-4 font-semibold">الثقة (AI)</th>
+                <th className="py-3 px-4 font-semibold">ثقة قراءة اللوحة</th>
                 <th className="py-3 px-4 font-semibold">التوقيت</th>
                 <th className="py-3 px-4 font-semibold">حالة البوابة</th>
               </tr>
@@ -198,15 +225,13 @@ export default function AdminDashboardPage() {
                     <PlateChip plateNumber={record.raw_ocr_text || 'غير مقروءة'} />
                   </td>
                   <td className="py-3.5 px-4 text-slate-700 font-medium whitespace-nowrap">
-                    {record.id}
+                    #{record.id}
                   </td>
-                  <td className="py-3.5 px-4 text-slate-600">{gateNames.get(record.toll_location_id) || record.toll_location_id}</td>
+                  <td className="py-3.5 px-4 text-slate-600">
+                    {gateNames.get(record.toll_location_id) || record.toll_location_id}
+                  </td>
                   <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span
-                      className="text-xs font-bold"
-                    >
-                      {percent(record.confidence_score)}
-                    </span>
+                    <span className="text-xs font-bold">{percent(record.confidence_score)}</span>
                   </td>
                   <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
                     {dateTime(record.created_at)}

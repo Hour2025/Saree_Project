@@ -27,12 +27,12 @@ export default function StatCard({
 
   return (
     <div
-      className={`bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-slate-300 transition-colors ${className}`}
+      className={`bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-[0_5px_24px_-14px_#20335445] hover:border-teal-300 transition-all ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <p className="text-xs font-semibold text-slate-500 truncate">{title}</p>
-          <p className="text-2xl font-extrabold text-slate-900 tracking-tight">
+          <p className="text-3xl tabular-nums font-extrabold text-slate-900 tracking-tight">
             {value}
           </p>
         </div>

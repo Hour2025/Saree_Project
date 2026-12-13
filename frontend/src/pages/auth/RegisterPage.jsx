@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Mail, Phone, Lock, ArrowLeft } from 'lucide-react';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
-import Badge from '../../components/common/Badge';
+
 import { authService } from '../../services/authService';
 import { errorMessage } from '../../services/presentation';
 import { ErrorNotice } from '../../components/common/RequestState';
@@ -80,14 +80,14 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6">
-      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
-        <div className="text-center space-y-2">
-          <Badge variant="success">تسجيل سائق جديد</Badge>
-          <h1 className="text-2xl font-extrabold text-slate-900">
+    <div className="auth-stage">
+      <div className="auth-card w-full max-w-xl space-y-6">
+        <div className="auth-heading space-y-2">
+          
+          <h1 className="text-2xl font-extrabold">
             إنشاء حساب في منصة سريع
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-200">
             سجّل بياناتك لإضافة سياراتك وشحن محفظتك الرقمية للعبور الذكي
           </p>
         </div>

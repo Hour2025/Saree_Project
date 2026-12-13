@@ -32,9 +32,9 @@ export default function LoginPage() {
     }
   }
 
-  return <div className="min-h-[70vh] grid place-items-center p-4">
-    <section className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8 space-y-6">
-      <h1 className="text-2xl font-extrabold text-center">تسجيل الدخول إلى سريع</h1>
+  return <div className="auth-stage">
+    <section className="auth-card w-full max-w-md space-y-6">
+      <h1 className="auth-heading text-2xl font-extrabold">تسجيل الدخول إلى سريع</h1>
       {state?.registered && <p role="status" className="text-emerald-700">تم إنشاء حسابك. سجّل الدخول للمتابعة.</p>}
       {import.meta.env.DEV && <div className="space-y-2 rounded-xl bg-blue-50 p-3">
         <p className="text-xs text-slate-600">املأ بيانات حساب العرض ثم اضغط تسجيل الدخول.</p>

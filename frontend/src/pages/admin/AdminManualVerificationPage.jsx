@@ -40,7 +40,7 @@ function ReviewCard({ review, onResolved }) {
         <Input label="ملاحظات المراجعة (اختياري)" name={`notes-${review.id}`} value={notes} maxLength={4000} onChange={(e) => setNotes(e.target.value)} />
         <ErrorNotice message={error} />
         <div className="flex gap-2">
-          <Button disabled={busy || !plate.trim()} type="submit">اعتماد اللوحة</Button>
+          <Button disabled={busy || !plate.trim()} type="submit">اعتماد اللوحة ومحاولة الدفع</Button>
           <Button variant="danger" disabled={busy} onClick={() => resolve(false)}>رفض القراءة</Button>
         </div>
       </form> : <div className="space-y-2">
@@ -61,12 +61,15 @@ export default function AdminManualVerificationPage() {
   const pending = resource.data.filter((row) => row.decision === 'PENDING');
   const rows = history ? resource.data.filter((row) => row.decision !== 'PENDING') : pending;
   return <div className="space-y-6">
-    <h1 className="text-2xl font-extrabold">المراجعة اليدوية للوحات</h1>
+    <h1 className="text-2xl font-extrabold">مراجعة صور اللوحات</h1>
+    <ol className="workflow-steps">
+      <li><b>١</b>راجع الصورة</li><li><b>٢</b>صحّح رقم اللوحة</li><li><b>٣</b>اعتمد الدفع أو ارفض القراءة</li>
+    </ol>
     <div className="flex gap-2">
       <Button variant={history ? 'outline' : 'primary'} onClick={() => setHistory(false)}>قيد المراجعة ({pending.length})</Button>
       <Button variant={history ? 'primary' : 'outline'} onClick={() => setHistory(true)}>سجل المراجعات ({resource.data.length - pending.length})</Button>
     </div>
-    {!rows.length && <EmptyState title={history ? 'لا توجد مراجعات منتهية' : 'لا توجد قراءات معلّقة'} description="ستظهر هنا الحالات المسجّلة في النظام." />}
+    {!rows.length && <EmptyState title={history ? 'لا توجد مراجعات منتهية' : 'لا توجد قراءات معلّقة'} description={history ? 'تظهر هنا القراءات التي اعتمدتها أو رفضتها.' : 'عندما تحتاج صورة إلى تأكيد، ستظهر هنا لتراجعها قبل الدفع.'} />}
     {rows.map((review) => <ReviewCard key={review.id} review={review} onResolved={() => { resource.refresh(); dashboard.refresh(); }} />)}
   </div>;
 }
